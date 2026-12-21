@@ -7,6 +7,14 @@ import { SchoolSheet } from "@/components/school-sheet";
 
 export const dynamic = "force-dynamic";
 
+// Bill Date Bug Fix
+function formatBillDate(raw: any) {
+  if (!raw) return "N/A";
+  const d = new Date(raw);
+  if (isNaN(d.getTime())) return "N/A";
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+}
+
 async function markPrinted(id: number) {
   "use server";
   await requireRole("collect");
@@ -23,8 +31,10 @@ export default async function ReceiptPrint({ params, searchParams }: { params: P
   const s = await getSettings();
   const duplicate = r.p.printCount > 0;
   const cancelled = r.p.status === "cancelled";
+  const qrString = `${r.p.id}`;
+  const qr = await QRCode.toDataURL(qrString, { margin: 1, width: 200 });
   const thermal = format === "thermal";
-  const qr = await QRCode.toDataURL(`RCPT|${r.p.receiptNo}|${r.p.amount}|${r.p.date}|${r.student.admissionNo}`, { margin: 0, width: 110 });
+  const billDate = formatBillDate(r.p.date);
   const mode = r.p.mode.replace("_", " ");
   const logoSrc = (await schoolLogoDataUri()) ?? undefined;
 
@@ -34,7 +44,7 @@ export default async function ReceiptPrint({ params, searchParams }: { params: P
         <PrintControls onPrint={markPrinted.bind(null, r.p.id)} auto={!duplicate} current={format}
           formats={[{ key: "a5", label: "A5" }, { key: "thermal", label: "80mm thermal" }]} />
         <SchoolSheet
-          title="Receipt" school={s} number={r.p.receiptNo} date={r.p.date} logoSrc={logoSrc}
+          title="Receipt" school={s} number={r.p.receiptNo} date={new Date(r.p.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} logoSrc={logoSrc}
           student={{ name: r.student.name, className: r.klass.className, sectionName: r.klass.sectionName, rollNo: r.klass.rollNo }}
           rows={r.printRows} total={r.printTotal} words={amountInWords(r.printTotal)}
           signRightName={r.cashier} compact={thermal}
@@ -45,7 +55,7 @@ export default async function ReceiptPrint({ params, searchParams }: { params: P
             <br />Balance due after this receipt: {formatINR(r.outstanding)}
             {cancelled && <><br /><b>Cancelled: {r.p.cancelReason}</b></>}
           </>}
-          images={[{ src: qr, alt: "verification QR", size: thermal ? 11 : 13 }]}
+          images={[{ src: qr, alt: "verification QR", size: thermal ? 15 : 18 }]}
         />
       </div>
     </div>
