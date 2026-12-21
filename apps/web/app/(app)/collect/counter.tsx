@@ -4,7 +4,8 @@ import { formatINR, formatDate } from "@sb/core/src/money-dates-client";
 import { collectAction, loadStudentAction, searchAction } from "./actions";
 import { Avatar } from "@/components/student-photo";
 import { buttonClass, Empty, Notice, panelClass, SectionHeading } from "@/components/ui";
-
+const schoolUpiId = "myschool@okhdfc";
+const schoolName = "My School";
 type Found = Awaited<ReturnType<typeof searchAction>>[number];
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadStudentAction>>>;
 const MODES = [
@@ -12,7 +13,6 @@ const MODES = [
   { v: "card", l: "Card", k: "4" }, { v: "bank_transfer", l: "Bank transfer", k: "5" }, { v: "dd", l: "DD", k: "6" },
 ] as const;
 type Mode = (typeof MODES)[number]["v"];
-
 /** Rupee string → paise without floats. */
 function toPaise(s: string): number | null {
   const t = s.replace(/[,₹\s]/g, "");
@@ -204,6 +204,18 @@ export function Counter({ today, initialStudentId }: { today: string; initialStu
                   ))}
                 </div>
               </div>
+              {mode === 'upi' && schoolUpiId && (
+  <div style={{ textAlign: 'center', border: '2px dashed #16a34a', padding: '16px', borderRadius: '12px', background: '#f0fdf4' }}>
+    <p style={{ fontWeight: 'bold' }}>Scan kore Pay korun - {formatINR(paise??0)}</p>
+    <img
+      src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(`upi://pay?pa=${schoolUpiId}&pn=${schoolName}&am=${(paise??0)/100}&cu=INR`)}`}
+      alt="School UPI QR"
+      style={{ width: '220px', height: '220px', margin: '10px auto', background: 'white', padding: '8px' }}
+    />
+    <p style={{ fontSize: '13px' }}>{schoolUpiId}</p>
+    <p style={{ fontSize: '12px', color: '#666' }}>Pay korar por UTR No. likhe Save korun</p>
+  </div>
+)}
               {(mode === "upi" || mode === "card" || mode === "bank_transfer") && (
                 <label className="flex flex-col gap-1">Reference / UTR no.<input value={ref.referenceNo} onChange={(e) => setRef({ ...ref, referenceNo: e.target.value })} required /></label>
               )}
